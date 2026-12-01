@@ -1,0 +1,26 @@
+#!/usr/bin/env bash
+
+
+main() {
+    local counter
+    declare -A counter
+
+    while read -r num; do 
+        ((counter[$num]++))
+    done
+
+    local key part1 part2
+
+    readarray -t sorted < <(for key in "${!counter[@]}"; do
+        echo "$key" "${counter[$key]}"
+    done | sort -k 2nr | awk '{print $1}')
+
+    part1=$(( ${sorted[0]} * ${sorted[1]} * ${sorted[2]}))
+    echo "Part 1: $part1"
+    part2=$(( ${sorted[-1]} * ${sorted[-2]} * ${sorted[-3]}))
+    echo "Part 2: $part2"
+}
+
+main "$@"
+
+
