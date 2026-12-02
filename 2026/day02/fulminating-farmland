@@ -1,0 +1,52 @@
+#!/usr/bin/env bash
+
+colors="roygbv"
+
+main() {
+    local program
+    read -r program
+
+    local color_idx counter
+    declare -A color_idx
+    declare -A counter
+
+    for ((i = 0; i < ${#colors}; ++i)); do
+        color_idx[${colors:i:1}]=$i
+    done
+    local curr next c part1 part2 dx
+    curr=0
+    part1=0
+    for ((i=0; i < ${#program}; ++i)); do
+        c=${program:i:1}
+        next=${color_idx[$c]}
+        ((counter[$c]++))
+        if ((next > curr)); then
+            ((part1 += next - curr))
+        else
+            ((part1 += 6 - (curr - next)))
+        fi
+        curr=$next
+    done
+    echo "Part 1: $part1"
+
+    curr=0
+    for ((i=0; i < ${#program}; ++i)); do
+        for ((j=0; j < 6; ++j)); do
+            ((dx = 6 - j))
+            ((next = (curr + dx) % 6))
+            c=${colors:next:1}
+            [[ -n "${counter[$c]}" ]] || continue
+            if ((${counter[$c]} > 0)); then
+                ((part2 += dx))
+                curr="$next"
+                ((counter[$c]--))
+                break
+            fi
+        done
+    done
+    echo "Part 2: $part2"
+}
+
+main "@"
+
+
