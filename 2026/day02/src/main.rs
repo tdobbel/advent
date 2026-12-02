@@ -19,7 +19,11 @@ fn main() -> Result<()> {
     for c in program.chars() {
         let next = *color_pos.get(&c).unwrap();
         *counter.entry(c).or_insert(0) += 1;
-        part1 += mod_diff(next, curr);
+        part1 += if next > curr {
+            next - curr
+        } else {
+            COLORS.len() - (curr - next)
+        };
         curr = next;
     }
 
@@ -29,14 +33,15 @@ fn main() -> Result<()> {
     curr = 0;
     for _ in 0..program.len() {
         for i in 0..COLORS.len() {
-            let next = (curr + (COLORS.len() - i)) % COLORS.len();
+            let dx = COLORS.len() - i;
+            let next = (curr + dx) % COLORS.len();
             let color = COLORS[next];
             let n = match counter.get_mut(&color) {
                 Some(x) => x,
                 None => continue,
             };
             if *n > 0 {
-                part2 += mod_diff(next, curr);
+                part2 += dx;
                 curr = next;
                 *n -= 1;
                 break;
@@ -47,12 +52,4 @@ fn main() -> Result<()> {
     println!("Part 2: {}", part2);
 
     Ok(())
-}
-
-fn mod_diff(next: usize, curr: usize) -> usize {
-    if next > curr {
-        next - curr
-    } else {
-        COLORS.len() - (curr - next)
-    }
 }
