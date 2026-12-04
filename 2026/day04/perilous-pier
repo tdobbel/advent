@@ -1,0 +1,54 @@
+#!/usr/bin/env bash
+
+valid-seq() {
+    local n_slice ntot i k prev idx c
+    ntot=${#barcode}
+    ((n_slice = ntot / n))
+    if ((n_slice * n < ntot)); then
+        ((n_slice++))
+    fi
+    for ((i = 0; i < n; ++i)); do
+        prev=${barcode:i:1}
+        for ((k = 1; k < n_slice; ++k)); do
+            ((idx = k * n + i))
+            ((idx >= ntot)) && break
+            c=${barcode:idx:1}
+            if [[ ! ("$c" = "?" || "$prev" = "?" || "$prev" = "$c") ]]; then
+                return 1
+            fi
+            if [[ "$c" != "?" ]]; then
+                prev=$c
+            fi
+        done
+    done
+
+    return 0
+}
+
+main() {
+    local n part1 part2 barcode
+    local bigbarcode=""
+    while read -r barcode; do
+        for ((n = 1; n <= ${#barcode}; ++n)); do
+            if valid-seq; then
+                ((part1 += n))
+                break
+            fi
+        done
+        bigbarcode="$bigbarcode$barcode"
+    done
+
+    echo "Part 1 = $part1"
+
+    barcode="$bigbarcode"
+    for ((n = 1; n < ${#barcode}; ++n)); do
+        if valid-seq; then
+            part2=$n
+            break
+        fi
+    done
+
+    echo "Part 2 = $part2"
+}
+
+main "@"
