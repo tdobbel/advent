@@ -4,13 +4,6 @@ positions = {}
 betweens = []
 relatives = []
 
-
-@dataclass
-class Node:
-    pos: tuple[int, int] | None
-    connections: list[tuple]
-
-
 with open("input.txt", "r") as fp:
     lines = fp.read().splitlines()
 
