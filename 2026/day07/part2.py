@@ -1,6 +1,4 @@
 from dataclasses import dataclass
-import re
-import numpy as np
 
 positions = {}
 betweens = []
@@ -54,8 +52,6 @@ def rename_location(pair: tuple[str, str]) -> None:
 
 # Here, we try to remove some duplicates...
 
-print("Before:", len(positions), len(relatives), len(betweens))
-
 while True:
     pairs = None
     irm = None
@@ -101,13 +97,14 @@ while True:
         c1, a1, b1 = betweens[i]
         for j in range(i + 1, len(betweens)):
             c2, a2, b2 = betw = betweens[j]
+            n_common = sum(x in betweens[i] for x in betweens[j])
             extr = betw[1:]
             if c1 == c2:
                 # Same central point, one of the two etremities should match
                 if a1 in extr:
-                    pair = (a1, extr[(extr.index(a1) + 1) % 2])
+                    pair = (b1, extr[(extr.index(a1) + 1) % 2])
                 elif b1 in extr:
-                    pair = (b1, extr[(extr.index(b1) + 1) % 2])
+                    pair = (a1, extr[(extr.index(b1) + 1) % 2])
             elif a1 in extr and b1 in extr:
                 # Different mid point, check if same extremities
                 pair = (c1, c2)
@@ -122,65 +119,6 @@ while True:
         rename_location(pair)
     if pair is None and (not found):
         break
-
-print("After:", len(positions), len(relatives), len(betweens))
-
-nodes: dict[str, Node] = {}
-for k, p in positions.items():
-    nodes[k] = Node(pos=p, connections=[])
-
-for betw in betweens:
-    c, a, b = betw
-    for i in betw:
-        nodes[i].connections.append(betw)
-
-for rel in relatives:
-    a, d, b = rel
-    nodes[a].connections.append(rel)
-    nodes[b].connections.append(rel)
-
-# print(nodes)
-
-
-def get_dependency(dst: str, dep: list[str], visited: set[str]) -> None:
-    node = nodes[dst]
-    visited.add(dst)
-    for c in node.connections:
-        match c:
-            case (a, (dx, dy), b):
-                for neigh in (a, b):
-                    if neigh in visited:
-                        continue
-                    other = nodes[neigh]
-                    if other.pos is not None:
-                        dep.append(neigh)
-                    elif len(other.connections) > 1:
-                        dep.append(neigh)
-                        get_dependency(neigh, dep, visited)
-            case (c, a, b):
-                for neigh in (a, b):
-                    if neigh in visited:
-                        continue
-                    other = nodes[neigh]
-                    if other.pos is not None:
-                        dep.append(neigh)
-                    elif len(other.connections) > 1:
-                        dep.append(neigh)
-                        get_dependency(neigh, dep, visited)
-
-
-x_dep = []
-visited = set()
-get_dependency("X", x_dep, visited)
-
-print(len(x_dep))
-
-
-print("X", nodes["X"])
-
-for k in x_dep:
-    print(k, nodes[k])
-
 
 while True:
     found = False
@@ -211,79 +149,5 @@ while True:
     if not found:
         break
 
-print(positions["SHOVEL"])
-print(positions["X"])
-#
-# loc_map = {}
-# idx = 0
-# for loc in positions:
-#     if positions[loc] is None:
-#         loc_map[loc] = idx
-#         idx += 1
-#
-# n_var = 2 * len(loc_map)
-# n_constraints = 2 * (len(betweens) + len(relatives))
-#
-# ic = 0
-# b_vec = np.zeros(n_constraints)
-# a_mat = np.zeros((n_constraints, n_var))
-#
-# for betw in betweens:
-#     c, a, b = betw
-#     n_unknown = sum(x in loc_map for x in betw)
-#     if n_unknown == 1:
-#         raise ValueError("This should not be happening")
-#     if n_unknown == 0:
-#         continue
-#     if a in loc_map and b in loc_map and c in loc_map:
-#         cols = 2 * np.array([loc_map[c], loc_map[a], loc_map[b]], dtype=np.int32)
-#         a_mat[ic, cols + 0] = [2, -1, -1]
-#         ic += 1
-#         a_mat[ic, cols + 1] = [2, -1, -1]
-#         ic += 1
-#     if b not in loc_map:
-#         xb, yb = positions[b]
-#         cols = 2 * np.array([loc_map[c], loc_map[a]], dtype=np.int32)
-#         a_mat[ic, cols + 0] = [2, -1]
-#         b_vec[ic] = xb
-#         ic += 1
-#         a_mat[ic, cols + 1] = [2, -1]
-#         b_vec[ic] = yb
-#         ic += 1
-#     if a not in loc_map:
-#         xa, ya = positions[a]
-#         cols = 2 * np.array([loc_map[c], loc_map[b]], dtype=np.int32)
-#         a_mat[ic, cols + 0] = [2, -1]
-#         b_vec[ic] = xa
-#         ic += 1
-#         a_mat[ic, cols + 1] = [2, -1]
-#         b_vec[ic] = ya
-#         ic += 1
-#     if c not in loc_map:
-#         xc, yc = positions[c]
-#         cols = 2 * np.array([loc_map[a], loc_map[b]], dtype=np.int32)
-#         a_mat[ic, cols + 0] = [1, 1]
-#         b_vec[ic] = 2 * xc
-#         ic += 1
-#         a_mat[ic, cols + 1] = [1, 1]
-#         b_vec[ic] = 2 * yc
-#         ic += 1
-#
-# for a, (dx, dy), b in relatives:
-#     if (a not in loc_map and b in loc_map) or (a in loc_map and b not in loc_map):
-#         raise ValueError("This should not be happening")
-#     if a in loc_map and b in loc_map:
-#         cols = 2 * np.array([loc_map[b], loc_map[a]], dtype=np.int32)
-#         a_mat[ic, cols + 0] = [1, -1]
-#         b_vec[ic] = dx
-#         ic += 1
-#         a_mat[ic, cols + 1] = [1, -1]
-#         b_vec[ic] = dy
-#         ic += 1
-#
-# # a_mat = a_mat[:ic]
-# # b_vec = b_vec[:ic]
-# #
-# # x = np.linalg.lstsq(a_mat, b_vec)[0]
-# # ix = loc_map["X"]
-# # print(x[2 * ix + 0], x[2 * ix + 1])
+print("Part 1:", positions["SHOVEL"])
+print("Part 2:", positions["X"])
