@@ -1,4 +1,5 @@
 use anyhow::Result;
+use std::collections::HashSet;
 use std::io::{BufRead, BufReader};
 use std::{env, fs};
 
@@ -49,6 +50,11 @@ fn main() -> Result<()> {
     let part1 = run_program(&program, 2026);
     println!("Part 1: {}", part1);
 
+    program.reverse();
+    let mut seeds: HashSet<i64> = HashSet::new();
+    reverse_program(&program, 2026, &mut seeds);
+    println!("Part 2: {}", seeds.len());
+
     Ok(())
 }
 
@@ -75,4 +81,36 @@ fn run_program(program: &[Instruction], input: i64) -> i64 {
         }
     }
     acc
+}
+
+fn reverse_program(program: &[Instruction], input: i64, seeds: &mut HashSet<i64>) {
+    let mut acc: i64 = input;
+    for (i, ins) in program.iter().enumerate() {
+        let prev: i64 = match ins.op {
+            Operation::Add(rhs) => acc - rhs,
+            Operation::Substract(lhs) => lhs - acc,
+        };
+        match &ins.cdt {
+            None => acc = prev,
+            Some(c) => match c {
+                Condition::Greater(rhs) => match (prev > *rhs, acc <= *rhs) {
+                    (true, true) => {
+                        reverse_program(&program[i + 1..], prev, seeds);
+                    }
+                    (true, false) => acc = prev,
+                    (false, true) => {}
+                    (false, false) => return,
+                },
+                Condition::Lower(rhs) => match (prev < *rhs, acc >= *rhs) {
+                    (true, true) => {
+                        reverse_program(&program[i + 1..], prev, seeds);
+                    }
+                    (true, false) => acc = prev,
+                    (false, true) => {}
+                    (false, false) => return,
+                },
+            },
+        }
+    }
+    seeds.insert(acc);
 }
