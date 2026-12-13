@@ -1,5 +1,5 @@
 use anyhow::Result;
-use std::collections::HashSet;
+use std::collections::{HashSet, VecDeque};
 use std::io::{BufRead, BufReader};
 use std::{env, fs};
 
@@ -84,9 +84,9 @@ fn run_program(program: &[Instruction], input: i64) -> i64 {
 }
 
 fn reverse_program(program: &[Instruction], input: i64, seeds: &mut HashSet<i64>) {
-    let mut queue: Vec<(usize, i64)> = Vec::new();
-    queue.push((0, input));
-    while let Some((idx, acc)) = queue.pop() {
+    let mut queue: VecDeque<(usize, i64)> = VecDeque::new();
+    queue.push_back((0, input));
+    while let Some((idx, acc)) = queue.pop_front() {
         println!("{} {}", idx, acc);
         if idx == program.len() {
             seeds.insert(acc);
@@ -97,24 +97,24 @@ fn reverse_program(program: &[Instruction], input: i64, seeds: &mut HashSet<i64>
             Operation::Substract(lhs) => lhs - acc,
         };
         match &program[idx].cdt {
-            None => queue.push((idx + 1, prev)),
+            None => queue.push_back((idx + 1, prev)),
             Some(c) => match c {
                 Condition::Greater(rhs) => match (prev > *rhs, acc <= *rhs) {
                     (true, true) => {
-                        queue.push((idx + 1, prev));
-                        queue.push((idx + 1, acc));
+                        queue.push_back((idx + 1, prev));
+                        queue.push_back((idx + 1, acc));
                     }
-                    (true, false) => queue.push((idx + 1, prev)),
-                    (false, true) => queue.push((idx + 1, acc)),
+                    (true, false) => queue.push_back((idx + 1, prev)),
+                    (false, true) => queue.push_back((idx + 1, acc)),
                     (false, false) => {}
                 },
                 Condition::Lower(rhs) => match (prev < *rhs, acc >= *rhs) {
                     (true, true) => {
-                        queue.push((idx + 1, prev));
-                        queue.push((idx + 1, acc));
+                        queue.push_back((idx + 1, prev));
+                        queue.push_back((idx + 1, acc));
                     }
-                    (true, false) => queue.push((idx + 1, prev)),
-                    (false, true) => queue.push((idx + 1, acc)),
+                    (true, false) => queue.push_back((idx + 1, prev)),
+                    (false, true) => queue.push_back((idx + 1, acc)),
                     (false, false) => {}
                 },
             },
