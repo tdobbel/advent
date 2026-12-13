@@ -47,8 +47,8 @@ b8 pos_eql(const Path *curr, u16 shelters[MAX_ROBOT]);
 Order compare_paths(const void *ctx, const void *a, const void *b) {
   Path *pa = (Path *)a;
   Path *pb = (Path *)b;
-  u16 score_a = pa->moves + pa->dist;
-  u16 score_b = pb->moves + pb->dist;
+  u16 score_a = 2 * pa->moves + pa->dist;
+  u16 score_b = 2 * pb->moves + pb->dist;
   return score_a < score_b ? lt : score_a > score_b ? gt : eq;
 }
 
@@ -71,6 +71,7 @@ int main(int argc, char *argv[]) {
   u16 *shortest = NULL;
 
   u64 part1 = 1;
+  u64 part2 = 1;
 
   PriorityQueue *queue = PRIORITY_QUEUE_CREATE(Path, NULL, compare_paths);
 
@@ -91,7 +92,7 @@ int main(int argc, char *argv[]) {
 
       // Part 2
       tot = solve_region_v2(&grid, queue);
-      printf("Part2, tot=%lu\n", tot);
+      part2 *= tot;
       prev = iline + 1;
     }
     iline += 1;
@@ -100,6 +101,7 @@ int main(int argc, char *argv[]) {
   priority_queue_deinit(queue);
 
   printf("Part 1: %lu\n", part1);
+  printf("Part 2: %lu\n", part2);
 
   arena_destroy(gpa);
 
@@ -242,8 +244,8 @@ u64 solve_region_v2(Grid *grid, PriorityQueue *queue) {
   priority_queue_push(queue, &start);
 
   Path curr;
-  u32 next_pos[MAX_ROBOT] = {0};
   b8 solved = false;
+  hm_put(visited, start.pos, &solved);
   while (priority_queue_pop(queue, &curr)) {
     if (pos_eql(&curr, shelters)) {
       solved = true;
@@ -257,7 +259,7 @@ u64 solve_region_v2(Grid *grid, PriorityQueue *queue) {
       if (hm_contains_key(visited, next.pos))
         continue;
       next.dist = get_max_dist(grid, &next);
-      hm_put(visited, next_pos, &solved);
+      hm_put(visited, next.pos, &solved);
       priority_queue_push(queue, &next);
     }
   }
