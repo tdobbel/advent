@@ -48,12 +48,12 @@ fn main() -> Result<()> {
         program.push(Instruction { op, cdt });
     }
     let part1 = run_program(&program, 2026);
-    println!("Part 1: {}", part1);
+    // println!("Part 1: {}", part1);
 
     program.reverse();
     let mut seeds: HashSet<i64> = HashSet::new();
     reverse_program(&program, 2026, &mut seeds);
-    println!("Part 2: {}", seeds.len());
+    // println!("Part 2: {}", seeds.len());
 
     Ok(())
 }
@@ -84,33 +84,40 @@ fn run_program(program: &[Instruction], input: i64) -> i64 {
 }
 
 fn reverse_program(program: &[Instruction], input: i64, seeds: &mut HashSet<i64>) {
-    let mut acc: i64 = input;
-    for (i, ins) in program.iter().enumerate() {
-        let prev: i64 = match ins.op {
+    let mut queue: Vec<(usize, i64)> = Vec::new();
+    queue.push((0, input));
+    while let Some((idx, acc)) = queue.pop() {
+        println!("{} {}", idx, acc);
+        if idx == program.len() {
+            seeds.insert(acc);
+            continue;
+        }
+        let prev: i64 = match program[idx].op {
             Operation::Add(rhs) => acc - rhs,
             Operation::Substract(lhs) => lhs - acc,
         };
-        match &ins.cdt {
-            None => acc = prev,
+        match &program[idx].cdt {
+            None => queue.push((idx + 1, prev)),
             Some(c) => match c {
                 Condition::Greater(rhs) => match (prev > *rhs, acc <= *rhs) {
                     (true, true) => {
-                        reverse_program(&program[i + 1..], prev, seeds);
+                        queue.push((idx + 1, prev));
+                        queue.push((idx + 1, acc));
                     }
-                    (true, false) => acc = prev,
-                    (false, true) => {}
-                    (false, false) => return,
+                    (true, false) => queue.push((idx + 1, prev)),
+                    (false, true) => queue.push((idx + 1, acc)),
+                    (false, false) => {}
                 },
                 Condition::Lower(rhs) => match (prev < *rhs, acc >= *rhs) {
                     (true, true) => {
-                        reverse_program(&program[i + 1..], prev, seeds);
+                        queue.push((idx + 1, prev));
+                        queue.push((idx + 1, acc));
                     }
-                    (true, false) => acc = prev,
-                    (false, true) => {}
-                    (false, false) => return,
+                    (true, false) => queue.push((idx + 1, prev)),
+                    (false, true) => queue.push((idx + 1, acc)),
+                    (false, false) => {}
                 },
             },
         }
     }
-    seeds.insert(acc);
 }
